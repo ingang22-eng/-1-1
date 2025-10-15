@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>화학 I 동적 평형 - 인터랙티브 테스트</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+        .question-card {
+            transition: all 0.3s ease;
+        }
+        .btn-choice {
+            transition: all 0.2s ease;
+        }
+        .btn-choice.selected {
+            transform: scale(1.05);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+        }
+        .correct-answer-indicator {
+            font-weight: 700;
+        }
+        .correct {
+            background-color: #f0fdf4;
+            border-color: #4ade80;
+        }
+        .incorrect {
+            background-color: #fef2f2;
+            border-color: #f87171;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div class="container mx-auto max-w-4xl p-4 sm:p-8">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-gray-800">차병건 1등 과학 연구소</h1>
+            <p class="text-lg text-gray-600 mt-2">화학 I 동적 평형 데일리 테스트</p>
+        </header>
+
+        <!-- Results Section (Initially Hidden) -->
+        <div id="results-container" class="hidden bg-white p-8 rounded-2xl shadow-lg mb-10 border-t-8 border-blue-500">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-2">테스트 결과</h2>
+            <div id="score" class="text-5xl font-bold text-center text-blue-600 mb-4"></div>
+            <div id="score-summary" class="text-center text-gray-600 mb-6"></div>
+            <div class="w-full bg-gray-200 rounded-full h-4">
+                <div id="score-bar" class="bg-blue-500 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Quiz Section -->
+        <main>
+            <!-- OX Quiz -->
+            <section id="ox-quiz-section" class="mb-10">
+                <h2 class="text-2xl font-bold text-gray-700 border-l-4 border-blue-500 pl-4 mb-6">I. OX 퀴즈</h2>
+                <div id="ox-questions-container" class="space-y-4"></div>
+            </section>
+
+            <!-- Fill in the Blank Quiz -->
+            <section id="fill-quiz-section">
+                <h2 class="text-2xl font-bold text-gray-700 border-l-4 border-blue-500 pl-4 mb-6">II. 빈칸 채우기 퀴즈</h2>
+                <div id="fill-questions-container" class="space-y-4"></div>
+            </section>
+
+            <!-- Submit Button -->
+            <div class="mt-12 text-center">
+                <button id="submit-btn" class="w-full max-w-md bg-blue-600 text-white font-bold py-4 px-8 rounded-xl text-lg hover:bg-blue-700 active:scale-95 transition-transform duration-200 shadow-lg">
+                    채점하기
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const quizData = {
+            ox: [
+                { q: '가역 반응은 정반응과 역반응이 모두 일어날 수 있는 반응이다.', a: 'O' },
+                { q: '동적 평형 상태에서는 정반응과 역반응이 모두 정지한다.', a: 'X', exp: '정반응과 역반응의 속도가 같아진 상태입니다.' },
+                { q: '물의 증발과 응축이 같은 속도로 일어나는 상태는 동적 평형 상태의 예시이다.', a: 'O' },
+                { q: '동적 평형 상태는 닫힌 용기에서만 도달할 수 있다.', a: 'O' },
+                { q: '모든 화학 반응은 가역 반응이다.', a: 'X', exp: '비가역 반응도 있습니다.' },
+                { q: '평형 상태에서 반응물과 생성물의 농도는 항상 같다.', a: 'X', exp: '농도가 일정하게 유지되는 것이지, 같은 것은 아닙니다.' },
+                { q: '동적 평형 상태에 도달하면 겉으로 보기에 아무런 변화가 없는 것처럼 보인다.', a: 'O' },
+                { q: '설탕이 물에 녹는 용해 과정은 비가역 반응이다.', a: 'X', exp: '용해와 석출이 평형을 이루는 가역 과정입니다.' },
+                { q: '정반응 속도와 역반응 속도가 같아질 때 동적 평형에 도달한다.', a: 'O' },
+                { q: '평형 상태에서는 반응물과 생성물이 일정한 농도를 유지하며 공존한다.', a: 'O' },
+                { q: '온도가 변하면 동적 평형 상태는 깨진다.', a: 'O' },
+                { q: '연소 반응은 대표적인 가역 반응이다.', a: 'X', exp: '대표적인 비가역 반응입니다.' },
+                { q: '동적 평형은 화학 평형, 상평형, 용해 평형 등으로 구분할 수 있다.', a: 'O' },
+                { q: '뚜껑을 열어 놓은 컵 속의 물은 동적 평형에 도달할 수 있다.', a: 'X', exp: '열린 용기에서는 증발만 일어나 평형에 도달할 수 없습니다.' },
+                { q: '동적 평형 상태에서 반응에 관여하는 입자들은 끊임없이 움직인다.', a: 'O' },
+                { q: '암모니아 합성 반응(N₂ + 3H₂ ⇌ 2NH₃)은 가역 반응이다.', a: 'O' },
+                { q: '평형 상태에서 정반응 속도는 0보다 크다.', a: 'O' },
+                { q: '염화 코발트(II) 수화물의 색 변화는 비가역 반응이다.', a: 'X', exp: '가열하면 돌아오므로 가역 반응입니다.' },
+                { q: '석회 동굴의 생성 과정은 동적 평형과 관련이 깊다.', a: 'O' },
+                { q: '동적 평형 상태에서는 거시적 변화는 없지만 미시적 변화는 활발하다.', a: 'O' },
+            ],
+            fill: [
+                { q: '정반응과 역반응이 모두 일어날 수 있는 반응을 ___ 반응이라고 한다.', a: '가역' },
+                { q: '정반응 속도와 역반응 속도가 같아져서 겉으로 보기에 반응이 정지한 것처럼 보이는 상태를 ___ ___ 상태라고 한다.', a: '동적 평형' },
+                { q: '동적 평형 상태는 ___ 용기에서만 일어날 수 있다.', a: '닫힌' },
+                { q: '동적 평형 상태에서 반응물과 생성물의 농도는 더 이상 변하지 않고 ___하게 유지된다.', a: '일정' },
+                { q: '밀폐된 용기에서 액체인 물이 기체인 수증기로 변하는 ___와(과) 수증기가 물로 변하는 ___이(가) 같은 속도로 일어나는 평형을 상평형이라고 한다.', a: '증발, 응축' },
+                { q: '포화 용액에서 용질이 녹는 ___ 속도와 석출되는 ___ 속도가 같은 상태를 용해 평형이라고 한다.', a: '용해, 석출' },
+                { q: '메탄(CH₄)의 연소 반응과 같이 한쪽 방향으로만 진행되는 반응을 ____ 반응이라고 한다.', a: '비가역' },
+                { q: 'N₂O₄(무색) ⇌ 2NO₂(적갈색) 반응이 평형에 도달하면, 용기 속 기체의 ___은(는) 일정하게 유지된다.', a: '색깔' },
+                { q: '동적 평형 상태는 거시적으로는 변화가 없지만, 미시적으로는 분자들의 ___이(가) 끊임없이 일어나고 있다.', a: '반응' },
+                { q: '평형 상태에서 반응물과 생성물의 ___는 일정하지만, 같지는 않을 수 있다.', a: '농도' },
+                { q: '기체 발생 반응을 ___ 용기에서 진행하면 역반응이 일어나기 어려워 비가역 반응으로 간주한다.', a: '열린' },
+                { q: '앙금 생성 반응은 일반적으로 ____ 반응에 해당한다.', a: '비가역' },
+                { q: '동적 평형은 ___와 압력이 일정할 때 도달 가능하다.', a: '온도' },
+                { q: '평형 상태에 도달하기 전에는 정반응 속도가 역반응 속도보다 ___. (단, 반응물만 넣고 시작)', a: '빠르다' },
+                { q: '시간이 지나면서 역반응 속도는 점차 ___한다. (단, 반응물만 넣고 시작)', a: '증가' },
+                { q: 'H₂(g) + I₂(g) ⇌ 2HI(g) 반응은 대표적인 ___ 평형의 예이다.', a: '화학' },
+                { q: '동적 평형 상태는 반응이 ___된 것이 아니라, 변화의 속도가 같아진 상태이다.', a: '정지' },
+                { q: '푸른색 염화 코발트(II) 종이에 물을 묻히면 붉게 변하는데, 이를 가열하면 다시 푸른색으로 돌아오는 것은 ___ 반응의 예이다.', a: '가역' },
+                { q: '용해 평형에 도달한 용액을 ___ 용액이라고 한다.', a: '포화' },
+                { q: '화학 반응이 평형에 도달했을 때, 반응 지수(Q)는 평형 상수(___)와 같다.', a: 'K' },
+            ]
+        };
+
+        const oxContainer = document.getElementById('ox-questions-container');
+        const fillContainer = document.getElementById('fill-questions-container');
+        const submitBtn = document.getElementById('submit-btn');
+        const resultsContainer = document.getElementById('results-container');
+        const scoreEl = document.getElementById('score');
+        const scoreSummaryEl = document.getElementById('score-summary');
+        const scoreBarEl = document.getElementById('score-bar');
+
+        let userAnswers = { ox: Array(quizData.ox.length), fill: Array(quizData.fill.length) };
+
+        function renderQuiz() {
+            // Render OX Quiz
+            quizData.ox.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.id = `ox-card-${index}`;
+                card.className = 'question-card bg-white p-6 rounded-xl shadow-sm border-2 border-transparent';
+                card.innerHTML = `
+                    <p class="text-gray-800 text-lg mb-4"><span class="font-bold mr-2">${index + 1}.</span>${item.q}</p>
+                    <div class="flex space-x-4">
+                        <button data-q-index="${index}" data-choice="O" class="btn-choice w-full py-2 px-4 bg-gray-200 rounded-lg font-bold text-gray-700 hover:bg-blue-200">O</button>
+                        <button data-q-index="${index}" data-choice="X" class="btn-choice w-full py-2 px-4 bg-gray-200 rounded-lg font-bold text-gray-700 hover:bg-red-200">X</button>
+                    </div>
+                    <div id="ox-result-${index}" class="mt-3 text-sm"></div>
+                `;
+                oxContainer.appendChild(card);
+            });
+
+            // Render Fill-in-the-blank Quiz
+            quizData.fill.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.id = `fill-card-${index}`;
+                card.className = 'question-card bg-white p-6 rounded-xl shadow-sm border-2 border-transparent';
+                const questionText = item.q.replace(/___/g, `<input type="text" id="fill-input-${index}" class="w-24 border-b-2 border-gray-300 focus:border-blue-500 outline-none text-center bg-transparent mx-1">`);
+                card.innerHTML = `
+                    <p class="text-gray-800 text-lg mb-2"><span class="font-bold mr-2">${index + 1}.</span>${questionText}</p>
+                    <div id="fill-result-${index}" class="mt-3 text-sm"></div>
+                `;
+                fillContainer.appendChild(card);
+            });
+
+            // Add event listeners
+            oxContainer.addEventListener('click', (e) => {
+                if (e.target.classList.contains('btn-choice')) {
+                    const index = e.target.dataset.qIndex;
+                    const choice = e.target.dataset.choice;
+                    userAnswers.ox[index] = choice;
+
+                    // Update button styles
+                    const buttons = oxContainer.querySelectorAll(`button[data-q-index="${index}"]`);
+                    buttons.forEach(btn => btn.classList.remove('selected', 'bg-blue-500', 'text-white', 'bg-red-500'));
+                    e.target.classList.add('selected');
+                    if (choice === 'O') {
+                        e.target.classList.add('bg-blue-500', 'text-white');
+                    } else {
+                        e.target.classList.add('bg-red-500', 'text-white');
+                    }
+                }
+            });
+        }
+
+        function handleSubmit() {
+            let score = 0;
+            const totalQuestions = quizData.ox.length + quizData.fill.length;
+
+            // Grade OX quiz
+            quizData.ox.forEach((item, index) => {
+                const card = document.getElementById(`ox-card-${index}`);
+                const resultEl = document.getElementById(`ox-result-${index}`);
+                const isCorrect = userAnswers.ox[index] === item.a;
+
+                card.classList.remove('correct', 'incorrect');
+                if (isCorrect) {
+                    score++;
+                    card.classList.add('correct');
+                    resultEl.innerHTML = `<span class="text-green-600 font-bold">정답입니다!</span>`;
+                } else {
+                    card.classList.add('incorrect');
+                    let resultText = `<span class="text-red-600 font-bold">오답입니다.</span> <span class="correct-answer-indicator text-gray-700">정답: ${item.a}</span>`;
+                    if (item.exp) {
+                        resultText += `<br><span class="text-gray-600">${item.exp}</span>`;
+                    }
+                    resultEl.innerHTML = resultText;
+                }
+            });
+            
+            // Grade Fill quiz
+            quizData.fill.forEach((item, index) => {
+                const card = document.getElementById(`fill-card-${index}`);
+                const inputEl = document.getElementById(`fill-input-${index}`);
+                const resultEl = document.getElementById(`fill-result-${index}`);
+                const userAnswer = inputEl.value.trim().replace(/, /g, ',');
+                
+                const isCorrect = userAnswer === item.a;
+                
+                card.classList.remove('correct', 'incorrect');
+                if (isCorrect) {
+                    score++;
+                    card.classList.add('correct');
+                    resultEl.innerHTML = `<span class="text-green-600 font-bold">정답입니다!</span>`;
+                } else {
+                    card.classList.add('incorrect');
+                    resultEl.innerHTML = `<span class="text-red-600 font-bold">오답입니다.</span> <span class="correct-answer-indicator text-gray-700">정답: ${item.a}</span>`;
+                }
+                inputEl.disabled = true; // Disable input after submit
+            });
+
+            // Disable all buttons
+            oxContainer.querySelectorAll('button').forEach(btn => btn.disabled = true);
+            submitBtn.disabled = true;
+            submitBtn.textContent = '채점이 완료되었습니다.';
+            submitBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+            submitBtn.classList.remove('hover:bg-blue-700', 'active:scale-95');
+
+            // Show results
+            const percentage = (score / totalQuestions) * 100;
+            scoreEl.textContent = `${score} / ${totalQuestions}`;
+            scoreSummaryEl.textContent = `정답률: ${percentage.toFixed(1)}%`;
+            setTimeout(() => {
+                scoreBarEl.style.width = `${percentage}%`;
+            }, 100);
+            
+            resultsContainer.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        submitBtn.addEventListener('click', handleSubmit);
+
+        // Initial render
+        renderQuiz();
+    </script>
+</body>
+</html>
+
